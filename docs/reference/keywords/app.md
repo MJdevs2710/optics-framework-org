@@ -210,6 +210,36 @@ Good to know:
 - On a desktop and on the BLE driver, the step fails with error E0105.
 - Selenium doesn't support it, so the step fails. On Playwright it returns a "not supported" message, and passing `app_package` fails the step.
 
+### Get Logs
+
+Reads the browser's log lines from this session: console messages and uncaught page errors. Use it when a step fails but the screen shows no reason.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `level` | `info` | The lowest level to return: `error`, `warning`, `info` or `all`. |
+| `since_last_call` | `false` | With `true`, only the lines that came after the last Get Logs that set it. |
+| `contains` | Empty | Only the lines that hold this text. Case does not matter. |
+| `max_lines` | `100` | At most this many lines, the newest. |
+
+```csv
+Checkout,Press Element,Pay now
+Checkout,Get Logs,level=error,since_last_call=true,store_as=errors
+```
+
+```python
+errors = optics.get_logs(level="error", since_last_call=True)
+```
+
+Good to know:
+
+- Each line is `{timestamp, level, source, message}`, oldest first. `source` is `console` for a console message and `pageerror` for an uncaught error. `timestamp` is in UTC.
+- On Playwright, Optics reads every tab, popup and frame from the moment the browser opens. With `context: existing`, it reads only the lines that come after Optics connects.
+- On Selenium, Get Logs works with Chrome only. Chrome can leave `console.log` lines out. To get them, add `goog:loggingPrefs: {browser: ALL}` to the capabilities.
+- Optics masks the secrets it knows, such as `@:` values and passwords an agent types, before it applies `contains`.
+- Optics keeps the newest 2,000 lines of a session. With `since_last_call`, a line that `level`, `contains` or `max_lines` leaves out does not come back in a later read. Optics logs a warning when `max_lines` leaves lines out.
+- To keep the lines in a variable, add [`store_as=name`](/docs/reference/keywords/#store-as). They are kept as JSON.
+- On Appium, on a desktop and on the BLE driver, the step fails with error E0105.
+
 ### Get Driver Session Id
 
 Returns the id of the current driver session.
