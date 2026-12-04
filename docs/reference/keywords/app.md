@@ -212,7 +212,7 @@ Good to know:
 
 ### Get Logs
 
-Reads the browser's log lines from this session: console messages and uncaught page errors. Use it when a step fails but the screen shows no reason.
+Reads the app's or browser's log lines from this session: logcat on Android, the system and crash logs on iOS, and console messages and uncaught page errors in a browser. Use it when a step fails or the app closes, but the screen shows no reason.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -232,13 +232,16 @@ errors = optics.get_logs(level="error", since_last_call=True)
 
 Good to know:
 
-- Each line is `{timestamp, level, source, message}`, oldest first. `source` is `console` for a console message and `pageerror` for an uncaught error. `timestamp` is in UTC.
+- Each line is `{timestamp, level, source, message}`, oldest first. `source` is `logcat`, `syslog` or `crashlog` on a phone, `console` for a console message and `pageerror` for an uncaught error. `timestamp` is in UTC.
 - On Playwright, Optics reads every tab, popup and frame from the moment the browser opens. With `context: existing`, it reads only the lines that come after Optics connects.
+- On Android and Android TV, Optics reads logcat through Appium and keeps only the lines of the app the session opens: those its processes write, and the lines the system writes about it, such as a crash or the process ending. A crash's `AndroidRuntime: FATAL EXCEPTION` lines come back at `error`. Until the app's process shows up in logcat, as when the session attaches to an app already running, Optics keeps every line.
+- On iOS, Optics reads the system log and crash reports through Appium. The system log holds every app on the device, so filter it with `contains`. A crash report comes back whole, up to 20,000 characters.
 - On Selenium, Get Logs works with Chrome only. Chrome can leave `console.log` lines out. To get them, add `goog:loggingPrefs: {browser: ALL}` to the capabilities.
 - Optics masks the secrets it knows, such as `@:` values and passwords an agent types, before it applies `contains`.
 - Optics keeps the newest 2,000 lines of a session. With `since_last_call`, a line that `level`, `contains` or `max_lines` leaves out does not come back in a later read. Optics logs a warning when `max_lines` leaves lines out.
 - To keep the lines in a variable, add [`store_as=name`](/docs/reference/keywords/#store-as). They are kept as JSON.
-- On Appium, on a desktop and on the BLE driver, the step fails with error E0105.
+- When Launch App starts a new session, Get Logs starts over with the new session's lines.
+- On a desktop or a TV through Appium, and on the BLE driver, the step fails with error E0105. It also fails with E0105 when the capabilities turn Appium's log capture off with `appium:skipLogcatCapture` or `appium:skipLogCapture`.
 
 ### Get Driver Session Id
 
